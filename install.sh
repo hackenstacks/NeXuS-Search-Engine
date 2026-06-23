@@ -1,7 +1,19 @@
 #!/bin/sh
-# NeXuS-Search-Engine — One-line installer
-# From 0 to hero in one command
-# Usage: sh -c "$(curl -fsSL https://raw.githubusercontent.com/hackenstacks/NeXuS-Search-Engine/main/install.sh)"
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# ⚡ NeXuS-Search-Engine — One-line Installer
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#
+# PHILOSOPHY: Sane • Simple • Secure • Stealthy • Beautiful
+# LICENSE: AGPL v3 — Source code required, improvements shared
+# AUTHOR: hackenstacks (hackenstacks@gmail.com)
+# MARK: NeXuS Ecosystem — Together everyone achieves MORE
+#
+# From 0 to hero in one command:
+#   sh -c "$(curl -fsSL https://raw.githubusercontent.com/hackenstacks/NeXuS-Search-Engine/main/install.sh)"
+#
+# Local build (generate your own binary):
+#   See: BUILD.md in repository
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 set -e
 
