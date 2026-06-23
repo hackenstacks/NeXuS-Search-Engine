@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+# NeXuS Search CLI — notcurses TUI interface
+# Beautiful, offline-first, sovereignty-focused search
+
+import sys
+import os
+import subprocess
+import re
+from pathlib import Path
+
+try:
+    import notcurses
+except ImportError:
+    print("Error: notcurses not installed. Run: pip install notcurses-core")
+    sys.exit(1)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CONFIGURATION
+# ─────────────────────────────────────────────────────────────────────────────
+INDEX_FILE = Path.home() / ".forge-index-manifest.txt"
+SEARCH_ROOT = Path.home()
+
+# NeXuS Neon Colors
+COLOR_NEON_PURPLE = (102, 126, 234)  # #667eea
+COLOR_NEON_PINK = (118, 75, 162)     # #764ba2
+COLOR_DARK_BG = (5, 5, 5)              # #050505
+COLOR_TEXT = (192, 202, 245)           # #c0caf5
+COLOR_ACCENT = (0, 255, 26)            # #00ff1a
+
+class NeXuSSearch:
+    def __init__(self):
+        self.nc = notcurses.Notcurses(loglevel=notcurses.LogLevel.SILENT)
+        self.stdplane = self.nc.stdplane()
+        self.search_query = ""
+        self.results = []
+        self.selected_idx = 0
+        self.mode = "search"  # search | preview
+        self.file_preview = ""
+
+    def setup_colors(self):
+        """Configure color scheme"""
+        # Define color pairs
+        self.stdplane.set_base(notcurses.ChannelPair(COLOR_TEXT, COLOR_DARK_BG))
+
+    def draw_header(self):
+        """Draw top header with title"""
+        y, x = 0, 0
+        # Title
+        self.stdplane.putstr(y, x, "NeXuS Search",
+                            notcurses.ChannelPair(COLOR_NEON_PURPLE, COLOR_DARK_BG))
+
+        # Subtitle
+        y += 1
+        self.stdplane.putstr(y, x, "CLI-first • Offline-first • Sovereign",
+                            notcurses.ChannelPair(COLOR_NEON_PINK, COLOR_DARK_BG))
+
+        # Divider
+        y += 1
+        self.stdplane.putstr(y, x, "─" * 80,
+                            notcurses.ChannelPair(COLOR_NEON_PURPLE, COLOR_DARK_BG))
+
+        return y + 2
+
+    def draw_search_input(self, y):
+        """Draw search input area"""
+        x = 0
+        self.stdplane.putstr(y, x, "Search: ",
+                            notcurses.ChannelPair(COLOR_NEON_PURPLE, COLOR_DARK_BG))
+
+        # Show query
+        self.stdplane.putstr(y, x + 8, self.search_query + "▌",
+                            notcurses.ChannelPair(COLOR_ACCENT, COLOR_DARK_BG))
+
+        return y + 1
+
+    def draw_results(self, y):
+        """Draw search results"""
+        max_results = 10
+        displayed = self.results[:max_results]
+
+        for idx, result in enumerate(displayed):
+            is_selected = (idx == self.selected_idx)
+            color = COLOR_ACCENT if is_selected else COLOR_TEXT
+            bg = (20, 20, 40) if is_selected else COLOR_DARK_BG
+
+            # Result item
+            marker = "▸ " if is_selected else "  "
+            self.stdplane.putstr(y + idx, 0, marker + result[:75],
+                                notcurses.ChannelPair(color, bg))
+
+        return y + len(displayed) + 1
+
+    def draw_footer(self, y):
+        """Draw status bar"""
+        max_y, max_x = self.stdplane.dim_yx()
+        footer_y = max_y - 2
+
+        # Divider
+        self.stdplane.putstr(footer_y - 1, 0, "─" * max_x,
+                            notcurses.ChannelPair(COLOR_NEON_PURPLE, COLOR_DARK_BG))
+
+        # Status
+        status = f"Results: {len(self.results)} | Mode: {self.mode.upper()} | [q]uit [j/k]nav [Enter]preview [/]search"
+        self.stdplane.putstr(footer_y, 0, status[:max_x],
+                            notcurses.ChannelPair(COLOR_NEON_PINK, COLOR_DARK_BG))
+
+    def draw_ui(self):
+        """Redraw entire UI"""
+        self.stdplane.erase()
+
+        y = self.draw_header()
+        y = self.draw_search_input(y)
+        y = self.draw_results(y)
+        self.draw_footer(y)
+
+        self.nc.render()
+
+    def perform_search(self):
+        """Execute search using backend"""
+        if not self.search_query:
+            self.results = []
+            return
+
+        try:
+            # Use ripgrep for fast search
+            result = subprocess.run(
+                ["rg", "--files-with-matches", "--smart-case", self.search_query, str(SEARCH_ROOT)],
+                capture_output=True,
+                text=True,
+                timeout=2
+            )
+            self.results = result.stdout.strip().split('\n') if result.stdout else []
+            self.selected_idx = 0
+        except Exception:
+            self.results = []
+
+    def get_file_preview(self, filepath):
+        """Get file preview (first 10 lines)"""
+        try:
+            with open(filepath, 'r', errors='ignore') as f:
+                lines = f.readlines()[:10]
+                return ''.join(lines)
+        except:
+            return "Unable to preview file"
+
+    def handle_input(self):
+        """Handle keyboard input"""
+        key = self.nc.getc(0, False, None)
+
+        if key is None:
+            return True
+
+        # Navigation
+        if key == ord('q'):
+            return False
+        elif key == ord('j') and self.selected_idx < len(self.results) - 1:
+            self.selected_idx += 1
+        elif key == ord('k') and self.selected_idx > 0:
+            self.selected_idx -= 1
+        elif key == ord('/'):
+            # Enter search mode
+            self.mode = "search"
+            self.search_query = ""
+        elif key == ord('\n'):
+            # Open preview
+            if self.results and self.selected_idx < len(self.results):
+                self.mode = "preview"
+        elif key == 27:  # ESC
+            self.mode = "search"
+        elif key >= 32 and key < 127 and self.mode == "search":
+            # Add character to search
+            self.search_query += chr(key)
+            self.perform_search()
+        elif key == 8 and self.mode == "search":  # Backspace
+            self.search_query = self.search_query[:-1]
+            self.perform_search()
+
+        return True
+
+    def run(self):
+        """Main event loop"""
+        self.setup_colors()
+
+        while True:
+            self.draw_ui()
+            if not self.handle_input():
+                break
+
+        self.nc.stop()
+        print("\n✓ NeXuS Search CLI closed")
+
+if __name__ == "__main__":
+    try:
+        search = NeXuSSearch()
+        search.run()
+    except KeyboardInterrupt:
+        print("\n✓ Closed")
+        sys.exit(0)

@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+# NeXuS Search CLI — Simple, Fast, Responsive
+# CLI-first • Offline-first • Sovereign
+# Default: Search $HOME + subdirs | Use ./query for current dir
+
+import sys
+import subprocess
+import os
+from pathlib import Path
+
+HOME = Path.home()
+
+def simple_search(query, search_root=None):
+    """Fast search from specified root (defaults to $HOME)"""
+    if search_root is None:
+        search_root = HOME
+    if not query:
+        return []
+
+    try:
+        # Use ripgrep for speed
+        result = subprocess.run(
+            ["rg", "--files-with-matches", "--smart-case", "-m", "30", query, str(search_root)],
+            capture_output=True,
+            text=True,
+            timeout=2
+        )
+        return [r for r in result.stdout.strip().split('\n') if r][:30]
+    except:
+        pass
+
+    return []
+
+def show_help():
+    """Display help modal"""
+    print("\n" + "=" * 80)
+    print("  ⚡ NeXuS SEARCH CLI HELP")
+    print("=" * 80)
+    print(f"""
+  DEFAULT SEARCH ROOT: {HOME}
+
+  SYNTAX:
+    query        → Search home directory ($HOME) + subdirs
+    ./query      → Search current directory only
+    ../query     → Search parent directory
+    /path/query  → Search absolute path
+
+  EXAMPLES:
+    Search: python           → Find Python files in $HOME
+    Search: ./config         → Find config files in current dir
+    Search: ../test.py       → Find test.py in parent dir
+    Search: def main         → Find function definitions in $HOME
+
+  COMMANDS:
+    /help       Show this help message
+    /clear      Clear results
+    /quit       Exit search
+    q           Quick quit
+
+  TIPS:
+    • Use regex patterns for advanced searches
+    • Searches are case-insensitive by default
+    • Results are files matching your query
+    • Start with ./ to limit to current directory
+
+  KEYBOARD:
+    ENTER       Execute search
+    CTRL+C      Exit immediately
+    CTRL+L      Clear screen (if supported)
+
+""" + "=" * 80 + "\n")
+
+def parse_search_query(query):
+    """Parse query to extract search root and pattern"""
+    query = query.strip()
+
+    # Current directory search
+    if query.startswith('./'):
+        return Path.cwd(), query[2:].strip()
+
+    # Parent directory search
+    elif query.startswith('../'):
+        pattern = query[3:].strip()
+        return Path.cwd().parent, pattern
+
+    # Absolute path search
+    elif query.startswith('/'):
+        parts = query.split(' ', 1)
+        path = Path(parts[0])
+        pattern = parts[1] if len(parts) > 1 else ''
+        if pattern:
+            return path, pattern
+
+    # Default: home directory
+    return HOME, query
+
+def main():
+    """Simple CLI with scope control"""
+    print("\n" + "─" * 80)
+    print("  ⚡ NeXuS Search CLI")
+    print("  CLI-first • Offline-first • Sovereign")
+    print("─" * 80)
+    print(f"""
+  Search Scope (default: $HOME and subdirs)
+  Tip: Use ./query to search current directory only
+
+  Type '/help' for commands or 'q' to quit
+
+""")
+
+    search_count = 0
+
+    while True:
+        try:
+            query = input("Search: ").strip()
+
+            # Commands
+            if query.lower() in ['q', '/quit']:
+                print("\n✓ Closed\n")
+                break
+
+            elif query.lower() in ['/help', '?', 'help']:
+                show_help()
+                continue
+
+            elif query.lower() in ['/clear', 'clear']:
+                print("\n" + "─" * 80 + "\n")
+                continue
+
+            elif not query:
+                print("  (type /help for commands)\n")
+                continue
+
+            # Parse scope and pattern
+            search_root, search_pattern = parse_search_query(query)
+
+            if not search_pattern:
+                print("  ❌ No search pattern provided\n")
+                continue
+
+            # Validate path
+            if not search_root.exists():
+                print(f"  ❌ Path not found: {search_root}\n")
+                continue
+
+            # Execute search
+            scope_label = "cwd" if search_root == Path.cwd() else str(search_root)
+            print(f"\n🔍 Searching in {scope_label}...", end="", flush=True)
+
+            results = simple_search(search_pattern, search_root)
+            search_count += 1
+
+            # Display results
+            if results:
+                print(f"\r📁 Results ({len(results)}) from {scope_label}:\n")
+                for idx, result in enumerate(results, 1):
+                    print(f"  {idx:2}. {result}")
+                print()
+            else:
+                print(f"\r❌ No results in {scope_label}\n")
+
+            # Show hint after 3 searches
+            if search_count == 3:
+                print("  💡 Tip: Use /help to see commands\n")
+
+        except KeyboardInterrupt:
+            print("\n\n✓ Closed\n")
+            break
+        except Exception as e:
+            print(f"\n❌ Error: {e}\n")
+
+if __name__ == "__main__":
+    main()

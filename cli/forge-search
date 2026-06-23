@@ -1,0 +1,166 @@
+#!/bin/sh
+# NeXuS Forge Search — CLI + Web Interface
+# Usage: forge-search [command] [options]
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_DIR="$(dirname "$SCRIPT_DIR")"
+BACKEND_DIR="$APP_DIR/backend"
+FRONTEND_DIR="$APP_DIR/frontend"
+
+# Colors
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+usage() {
+    cat << 'EOF'
+╔════════════════════════════════════════════════════════════════╗
+║  NeXuS Forge Search — CLI & Web Interface                     ║
+╚════════════════════════════════════════════════════════════════╝
+
+COMMANDS:
+  forge-search search <pattern> [type]
+    Search files and content
+    Types: files, content, both (default)
+    Example: forge-search search nexus-compose
+
+  forge-search web
+    Start web interface (http://localhost:5000)
+
+  forge-search cli
+    Interactive CLI search (FZF)
+
+  forge-search stats
+    Show index statistics
+
+  forge-search help
+    Show this help
+
+EXAMPLES:
+  # Search filenames
+  forge-search search nexus-compose files
+
+  # Full-text search
+  forge-search search "GUIDE_STONES" content
+
+  # Start web UI
+  forge-search web
+
+  # Interactive CLI
+  forge-search cli
+EOF
+}
+
+search_cli() {
+    PATTERN="$1"
+    TYPE="${2:-both}"
+
+    if [ -z "$PATTERN" ]; then
+        echo "❌ Pattern required"
+        exit 1
+    fi
+
+    echo "🔍 Searching for: $PATTERN ($TYPE)"
+    echo ""
+
+    case "$TYPE" in
+        files)
+            grep -i "$PATTERN" /home/user/.forge-index-manifest.txt | head -50
+            ;;
+        content)
+            rg -i -A 2 -B 2 "$PATTERN" /home/user \
+                --exclude-dir=.git \
+                --exclude-dir=node_modules \
+                --max-count=100 | head -100
+            ;;
+        both|*)
+            echo "📁 FILES:"
+            echo "─────────────────────────────────────────────────────"
+            grep -i "$PATTERN" /home/user/.forge-index-manifest.txt | head -30
+            echo ""
+            echo "📄 CONTENT:"
+            echo "─────────────────────────────────────────────────────"
+            rg -i -A 2 -B 2 "$PATTERN" /home/user \
+                --exclude-dir=.git \
+                --exclude-dir=node_modules \
+                --max-count=50 | head -50
+            ;;
+    esac
+}
+
+start_web() {
+    echo "${GREEN}🚀 Starting NeXuS Forge Search Web Interface${NC}"
+    echo ""
+    echo "📍 Open browser: http://localhost:5000"
+    echo "📍 Frontend: $FRONTEND_DIR/index.html"
+    echo "📍 Backend: $BACKEND_DIR/app.py"
+    echo ""
+    echo "Press CTRL+C to stop"
+    echo ""
+
+    cd "$BACKEND_DIR" || exit 1
+    python3 app.py
+}
+
+cli_interactive() {
+    echo "${GREEN}🔍 NeXuS Forge Interactive Search${NC}"
+    echo ""
+
+    rg --color=always "" /home/user \
+        --exclude-dir=.git \
+        --exclude-dir=node_modules \
+        --max-count=10000 \
+        2>/dev/null | \
+        fzf \
+        --ansi \
+        --preview-window='right:50%' \
+        --header "
+SEARCH RESULTS | Type to filter | ENTER: Open | CTRL-C: Exit
+"
+}
+
+show_stats() {
+    echo "${GREEN}📊 NeXuS Forge Index Statistics${NC}"
+    echo ""
+
+    if [ -f "/home/user/.forge-index-manifest.txt" ]; then
+        LINES=$(wc -l < /home/user/.forge-index-manifest.txt)
+        SIZE=$(du -sh /home/user/.forge-index-manifest.txt | cut -f1)
+        UPDATED=$(date -r /home/user/.forge-index-manifest.txt)
+
+        echo "📁 Indexed Files: $(( LINES - 2 ))"
+        echo "💾 Manifest Size: $SIZE"
+        echo "🕐 Last Updated: $UPDATED"
+        echo "🌍 Search Root: /home/user/"
+        echo ""
+        echo "✅ Index ready for search"
+    else
+        echo "❌ Index file not found"
+        exit 1
+    fi
+}
+
+# Main
+case "${1:-help}" in
+    search)
+        search_cli "$2" "$3"
+        ;;
+    web)
+        start_web
+        ;;
+    cli)
+        cli_interactive
+        ;;
+    stats)
+        show_stats
+        ;;
+    help|--help|-h)
+        usage
+        ;;
+    *)
+        echo "❌ Unknown command: $1"
+        echo ""
+        usage
+        exit 1
+        ;;
+esac

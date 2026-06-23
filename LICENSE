@@ -1,0 +1,45 @@
+GNU AFFERO GENERAL PUBLIC LICENSE
+Version 3, 19 November 2007
+
+Copyright (C) 2026 hackenstacks and NeXuS Contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+---
+
+TERMS & CONDITIONS:
+
+1. SOURCE CODE DISCLOSURE
+   - If you modify this software and use it to provide a service,
+     you must make the modified source code available to users.
+
+2. DEVELOPER CREDIT
+   - Original work: hackenstacks and NeXuS contributors
+   - You must retain all copyright notices and author attributions
+   - You must provide prominent credit to original authors
+
+3. SHARE IMPROVEMENTS
+   - Any modifications or improvements must be shared under the same license
+   - Users have the right to access, modify, and redistribute improvements
+
+4. NO PROPRIETARY USE
+   - You cannot use this software in proprietary/closed-source applications
+   - You cannot sublicense without including full AGPL v3 terms
+
+---
+
+For full license text, see: https://www.gnu.org/licenses/agpl-3.0.en.html
+
+NeXuS Philosophy: Sane • Simple • Secure • Stealthy • Beautiful
+Together everyone achieves MORE.
